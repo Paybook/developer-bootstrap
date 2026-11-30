@@ -8,6 +8,21 @@
 
 This public page contains **no secrets**. It is the only setup guide a fresh Cloud Computer can reach before it has the Paybook VPN and GitLab-ng access. After Step 3, everything else comes from the private Paybook repositories.
 
+## Before you start: open your Cloud Computer's web terminal (developer)
+
+You do **not** need SSH. Every command you type in this guide goes into the web terminal, which runs on your Cloud Computer in the browser.
+
+1. Open the Manus app (desktop app, or `https://manus.im/app` in your browser) and sign in.
+2. Open **Settings** (click your profile picture or name, then **Settings**).
+3. Select the **My Computer** tab.
+4. Under **Cloud computers**, click your Cloud Computer. Check that its status is **Online** or **Running**.
+5. Click the **Terminal** button (on some screens it is called **Web terminal**). A new window or tab opens with a black terminal screen.
+6. Wait for a prompt that ends in `:~$`, for example `ubuntu@cloud-pc-xxxx:~$`. You are now typing on your Cloud Computer, not on your own computer.
+
+Keep this terminal open. Your own computer is only used to open the VPN file (Step 1) and GitLab-ng (Step 2). If the terminal does not load, check that the Cloud Computer is online and ask Claudio Montoya or Juan Valencia.
+
+---
+
 **Rules for everyone (developer and agent):**
 - Never paste the VPN file, a token, a password or a private key into a chat, ticket, email or repository.
 - Paste secrets only into **this machine's own terminal**, as shown below.
@@ -23,7 +38,7 @@ A machine is fresh or incomplete when the access check in the project instructio
 The Paybook VPN is the **AWS Client VPN (OpenVPN)** profile from Infrastructure. Do not use Tailscale, WireGuard or any other VPN for this. If `~/AGENTS.md` does not exist, create it with the machine's hostname, IP and (after Step 0) domain.
 
 0. **Domain.** If `~/AGENTS.md` already records this machine's domain and it resolves to this machine's IP, go to step 1. Otherwise, run the agent part of **Step 0**, send the developer the step 0.1 message with this machine's real IP in place of `xxx.xxx.xxx.xxx`, and wait until they reply with the confirmed domain. Do not start the VPN step before that.
-1. **VPN.** If `ping -c 2 -W 3 10.48.1.29` already works, go to step 2. Otherwise, give the developer **Step 1** below, wait for Done, then run the agent part of Step 1.
+1. **VPN.** If `ping -c 2 -W 3 10.48.1.29` already works, go to step 2. Otherwise, give the developer the **Before you start** section (how to open the web terminal) and **Step 1** below, wait for Done, then run the agent part of Step 1. After the VPN passes, remind the developer to do **Step 1.8** (delete the file from their own computer).
 2. **GitLab-ng token.** If `~/.gitlab-ng-token` exists with mode 600 and Git can already read `project-instructions`, go to step 3. Otherwise, give the developer **Step 2** below and wait for Done.
 3. **Clone and return.** Run **Step 3**, then go back to the project instructions and re-run their access check. Do not start project work from this page.
 
@@ -75,7 +90,7 @@ Infrastructure gives you a VPN file (`.conf`) made **only for your machine** (th
 
 Do these one at a time. Paste each command into the **web terminal** of your Cloud Computer and press **Enter**. Do not paste anything into the chat.
 
-**1.1 Open the web terminal.** Open your Cloud Computer and choose **Terminal**. You should see a prompt like `ubuntu@...:~$`.
+**1.1 Open the web terminal** as shown in **Before you start**. You should see a prompt like `ubuntu@...:~$`.
 
 **1.2 Create a private folder for the file:**
 
@@ -91,19 +106,27 @@ Nothing is printed. That is normal.
 (umask 077; cat > ~/aws-vpn/aws.conf)
 ```
 
-**1.4 Paste the contents.** On your own computer, open your `.conf` file in a text editor (TextEdit on Mac, Notepad on Windows). Select everything (**Cmd+A** or **Ctrl+A**), copy it (**Cmd+C** or **Ctrl+C**), and paste it into the web terminal (**Cmd+V** or **Ctrl+Shift+V**).
+**1.4 Paste the contents.** On **your own computer** (not in the web terminal), find the `.conf` file Infrastructure sent you, usually in **Downloads**. Open it with a plain text editor: on Mac, right-click → **Open With** → **TextEdit**; on Windows, right-click → **Open with** → **Notepad**. Select everything (**Cmd+A** or **Ctrl+A**) and copy it (**Cmd+C** or **Ctrl+C**). Go back to the web terminal window, click inside it, and paste (**Cmd+V** on Mac, **Ctrl+Shift+V** on Windows/Linux). Many lines of text scroll by. That is normal. Close the text editor **without saving** any change.
 
 **1.5 Save it.** Press **Enter** once, then press **Ctrl+D** (on a Mac too: Control, not Command). The `ubuntu@...:~$` prompt comes back.
 
 **1.6 Check it saved** (this does not show the contents):
 
 ```bash
-wc -l ~/aws-vpn/aws.conf && grep -c -- '-----BEGIN' ~/aws-vpn/aws.conf
+wc -l ~/aws-vpn/aws.conf && grep -c -- '-----BEGIN' ~/aws-vpn/aws.conf && stat -c '%a %U' ~/aws-vpn ~/aws-vpn/aws.conf
 ```
 
-You should see a line count above 20 and a second number of at least 2. If you see `0` or `No such file`, repeat steps 1.3–1.6.
+You should see a line count above 20, a second number of at least 2, then `700 ubuntu` (the folder) and `600 ubuntu` (the file). `700` and `600` mean only your user on the Cloud Computer can open them; nobody else can read the VPN key. If you see `0`, `No such file`, or numbers other than `700`/`600`, run `rm -f ~/aws-vpn/aws.conf` and repeat steps 1.2–1.6.
 
-**1.7 Tell the agent `Done`.**
+**1.7 Tell the agent `Done`.** The agent moves the file to a root-only location (`/etc/openvpn/client/aws.conf`, readable only by the system), deletes the copy in `~/aws-vpn`, and starts the VPN.
+
+**1.8 Delete the file from your own computer** after the agent says the VPN works. This VPN file is the key to the Paybook network for your Cloud Computer; a copy left on your laptop can be stolen or synced to the cloud.
+- Delete the `.conf` file (Mac: drag it to the Trash, then **Finder → Empty Trash**; Windows: select it and press **Shift+Delete**).
+- Delete it from anywhere else you saved or received it: other folders, iCloud/Google Drive/OneDrive, email attachments, and chat downloads.
+- Copy any other text so the VPN contents are no longer in your clipboard.
+- If you also use a VPN profile on your own computer, it is a **different** file imported into the AWS VPN Client. Keep that one only inside the AWS VPN Client.
+
+Tell the agent `Deleted`.
 
 ### Agent: install and verify the VPN
 
@@ -114,6 +137,8 @@ command -v openvpn >/dev/null || { sudo apt-get update && sudo apt-get install -
 sudo install -d /etc/openvpn/client
 sudo install -o root -g root -m 600 ~/aws-vpn/aws.conf /etc/openvpn/client/aws.conf
 rm -f ~/aws-vpn/aws.conf
+test "$(sudo stat -c '%U %a' /etc/openvpn/client/aws.conf)" = 'root 600'
+test ! -e ~/aws-vpn/aws.conf
 sudo systemctl enable --now openvpn-client@aws
 sleep 5
 ip link show tun0 >/dev/null
@@ -122,6 +147,8 @@ getent ahostsv4 gitlab-ng.internal-services.network >/dev/null
 curl -fsSI --connect-timeout 8 https://gitlab-ng.internal-services.network >/dev/null
 echo 'VPN gate passed'
 ```
+
+Then tell the developer the VPN works and ask them to do **Step 1.8** (delete the file from their own computer and reply `Deleted`).
 
 If it fails, check `systemctl status openvpn-client@aws` without printing the file. Never add GitLab-ng to `/etc/hosts` and never turn off certificate checks. A wrong or expired file needs a new one from Infrastructure.
 
@@ -142,7 +169,7 @@ Do this only after the agent confirms the VPN works. GitLab-ng is not reachable 
 - **Expiration date:** the date Infrastructure gives you (no more than one year)
 - **Scopes:** check only `read_repository` and `write_repository`
 
-**2.4** Click **Create token**, then click the copy icon next to the token. GitLab shows it only once. Do not paste it anywhere except the terminal in step 2.6.
+**2.4** Click **Create token**, then click the copy icon next to the token. GitLab shows it only once. Do not paste it anywhere except the web terminal in step 2.6, and do not save it in a file, note or password-less document on your own computer.
 
 ### Developer: save the token on the machine
 
@@ -194,7 +221,7 @@ GIT_TERMINAL_PROMPT=0 git ls-remote https://gitlab-ng.internal-services.network/
 
 You should see `GitLab-ng access OK`. If you see `Authentication failed` or `not found`, tell the agent the exact error text only (never the token). Usually the token is missing a scope or your account needs access from Infrastructure.
 
-**2.11 Tell the agent `Done`.** Do not send the token.
+**2.11** Copy any other text so the token is no longer in your clipboard, then tell the agent `Done`. Do not send the token.
 
 ---
 
