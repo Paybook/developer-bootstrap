@@ -48,7 +48,7 @@ Do not ask the developer to do anything else in this phase. The agent does the r
 
 ## Step 0 — Machine domain (agent, then developer)
 
-Every Cloud Computer gets its own domain name, for example `x-cc-1.internal-services.network`. Infrastructure creates it and the VPN file for that machine.
+Every Cloud Computer gets its own domain name, for example `jane-doe-cc-1.internal-services.network`. Infrastructure creates it and the VPN file for that machine.
 
 ### Agent: find this machine's IP
 
@@ -69,7 +69,7 @@ Hi Claudio, could you please create a domain for my new Cloud Computer? Its IP a
 
 **0.2** Wait until they confirm the domain was created. They will also tell you how you'll receive your VPN file.
 
-**0.3** Reply to the agent with **only the domain**, for example `x-cc-1.internal-services.network`. The domain is not a secret.
+**0.3** Reply to the agent with **only the domain**, for example `jane-doe-cc-1.internal-services.network`. The domain is not a secret.
 
 ### Agent: confirm the domain
 
@@ -88,7 +88,7 @@ Infrastructure gives the developer a VPN file (`.conf`) made **only for this mac
 
 ### Agent: prepare a protected, empty file
 
-Use the machine's short name, the first part of the domain (for example `f-cc-1` for `f-cc-1.internal-services.network`):
+Use the machine's short name, the first part of the domain (for example `jane-doe-cc-1` for `jane-doe-cc-1.internal-services.network`; it is the same name as the `.conf` file Infrastructure sends, for example `jane-doe-cc-1.conf`):
 
 ```bash
 NAME=REPLACE_WITH_SHORT_NAME
@@ -98,7 +98,7 @@ test -e ~/aws-vpn/$NAME.conf || install -m 600 /dev/null ~/aws-vpn/$NAME.conf
 stat -c '%a %U %s' ~/aws-vpn ~/aws-vpn/$NAME.conf
 ```
 
-Expect `700 ubuntu` for the folder and `600 ubuntu 0` for the empty file: only this user can read it, before any VPN content goes in. Then give the developer the steps below **with the real file name already filled in** (replace `f-cc-1` everywhere).
+Expect `700 ubuntu` for the folder and `600 ubuntu 0` for the empty file: only this user can read it, before any VPN content goes in. Then give the developer the steps below **with the real file name already filled in** (replace `jane-doe-cc-1` everywhere).
 
 ### Developer: paste the VPN file contents and save
 
@@ -107,12 +107,12 @@ Expect `700 ubuntu` for the folder and `600 ubuntu 0` for the empty file: only t
 **1.2 Open the file the agent prepared.** Paste this into the web terminal and press **Enter**:
 
 ```bash
-nano ~/aws-vpn/f-cc-1.conf
+nano ~/aws-vpn/jane-doe-cc-1.conf
 ```
 
 An empty editor opens, with a menu at the bottom (`^O Write Out`, `^X Exit`). It is already protected so only you can read it.
 
-**1.3 Copy the contents on your own computer.** On **your own computer** (not in the web terminal), find the `.conf` file Infrastructure sent you, usually in **Downloads**. Open it with a plain text editor: on Mac, right-click → **Open With** → **TextEdit**; on Windows, right-click → **Open with** → **Notepad**. Select everything (**Cmd+A** or **Ctrl+A**) and copy it (**Cmd+C** or **Ctrl+C**). Close the text editor **without saving** any change.
+**1.3 Copy the contents on your own computer.** On **your own computer** (not in the web terminal), find the `.conf` file Infrastructure sent you (same name as the file the agent opened, for example `jane-doe-cc-1.conf`), usually in **Downloads**. Open it with a plain text editor: on Mac, right-click → **Open With** → **TextEdit**; on Windows, right-click → **Open with** → **Notepad**. Select everything (**Cmd+A** or **Ctrl+A**) and copy it (**Cmd+C** or **Ctrl+C**). Close the text editor **without saving** any change.
 
 **1.4 Paste.** Go back to the web terminal, click inside the editor, and paste (**Cmd+V** on Mac, **Ctrl+Shift+V** on Windows/Linux). Many lines appear. That is normal.
 
@@ -171,7 +171,7 @@ Do this only after the agent confirms the VPN works. GitLab-ng is not reachable 
 **2.2** Click your avatar (top left) → **Edit profile** → **Access tokens** (left menu) → **Add new token**.
 
 **2.3** Fill in:
-- **Token name:** your machine name from Step 0, for example `x-cc-1`
+- **Token name:** your machine name from Step 0, for example `jane-doe-cc-1`
 - **Expiration date:** the date Infrastructure gives you (no more than one year)
 - **Scopes:** check only `read_repository` and `write_repository`
 
