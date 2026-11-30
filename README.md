@@ -38,7 +38,7 @@ A machine is fresh or incomplete when the access check in the project instructio
 The Paybook VPN is the **AWS Client VPN (OpenVPN)** profile from Infrastructure. Do not use Tailscale, WireGuard or any other VPN for this. If `~/AGENTS.md` does not exist, create it with the machine's hostname, IP and (after Step 0) domain.
 
 0. **Domain.** If `~/AGENTS.md` already records this machine's domain and it resolves to this machine's IP, go to step 1. Otherwise, run the agent part of **Step 0**, send the developer the step 0.1 message with this machine's real IP in place of `xxx.xxx.xxx.xxx`, and wait until they reply with the confirmed domain. Do not start the VPN step before that.
-1. **VPN.** If `ping -c 2 -W 3 10.48.1.29` already works, go to step 2. Otherwise, give the developer the **Before you start** section (how to open the web terminal) and **Step 1** below, wait for Done, then run the agent part of Step 1. After the VPN passes, remind the developer to do **Step 1.8** (delete the file from their own computer).
+1. **VPN.** If `ping -c 2 -W 3 10.48.1.29` already works, go to step 2. Otherwise, run the first agent part of **Step 1** (prepare the protected file), give the developer the **Before you start** section and the developer part of Step 1 with the real file name, wait for Done, then run the second agent part. After the VPN passes, remind the developer to do **Step 1.7** (delete the file from their own computer).
 2. **GitLab-ng token.** If `~/.gitlab-ng-token` exists with mode 600 and Git can already read `project-instructions`, go to step 3. Otherwise, give the developer **Step 2** below and wait for Done.
 3. **Clone and return.** Run **Step 3**, then go back to the project instructions and re-run their access check. Do not start project work from this page.
 
@@ -82,63 +82,59 @@ The result must match the IP from the start of this step. If it doesn't resolve 
 
 ---
 
-## Step 1 — VPN (developer, then agent)
+## Step 1 — VPN (agent, developer, agent)
 
-Infrastructure gives you a VPN file (`.conf`) made **only for your machine** (the domain from Step 0). Do not use anyone else's file.
+Infrastructure gives the developer a VPN file (`.conf`) made **only for this machine** (the domain from Step 0). Never use anyone else's file.
 
-### Developer: put the VPN file on the machine
+### Agent: prepare a protected, empty file
 
-Do these one at a time. Paste each command into the **web terminal** of your Cloud Computer and press **Enter**. Do not paste anything into the chat.
+Use the machine's short name, the first part of the domain (for example `f-cc-1` for `f-cc-1.internal-services.network`):
+
+```bash
+NAME=REPLACE_WITH_SHORT_NAME
+command -v nano >/dev/null || sudo apt-get install -y nano
+mkdir -p ~/aws-vpn && chmod 700 ~/aws-vpn
+test -e ~/aws-vpn/$NAME.conf || install -m 600 /dev/null ~/aws-vpn/$NAME.conf
+stat -c '%a %U %s' ~/aws-vpn ~/aws-vpn/$NAME.conf
+```
+
+Expect `700 ubuntu` for the folder and `600 ubuntu 0` for the empty file: only this user can read it, before any VPN content goes in. Then give the developer the steps below **with the real file name already filled in** (replace `f-cc-1` everywhere).
+
+### Developer: paste the VPN file contents and save
 
 **1.1 Open the web terminal** as shown in **Before you start**. You should see a prompt like `ubuntu@...:~$`.
 
-**1.2 Create a private folder for the file:**
+**1.2 Open the file the agent prepared.** Paste this into the web terminal and press **Enter**:
 
 ```bash
-mkdir -p ~/aws-vpn && chmod 700 ~/aws-vpn
+nano ~/aws-vpn/f-cc-1.conf
 ```
 
-Nothing is printed. That is normal.
+An empty editor opens, with a menu at the bottom (`^O Write Out`, `^X Exit`). It is already protected so only you can read it.
 
-**1.3 Start the file.** This command waits for you to paste. The cursor moves to a new empty line and nothing else happens. That is normal.
+**1.3 Copy the contents on your own computer.** On **your own computer** (not in the web terminal), find the `.conf` file Infrastructure sent you, usually in **Downloads**. Open it with a plain text editor: on Mac, right-click → **Open With** → **TextEdit**; on Windows, right-click → **Open with** → **Notepad**. Select everything (**Cmd+A** or **Ctrl+A**) and copy it (**Cmd+C** or **Ctrl+C**). Close the text editor **without saving** any change.
 
-```bash
-(umask 077; cat > ~/aws-vpn/aws.conf)
-```
+**1.4 Paste.** Go back to the web terminal, click inside the editor, and paste (**Cmd+V** on Mac, **Ctrl+Shift+V** on Windows/Linux). Many lines appear. That is normal.
 
-**1.4 Paste the contents.** On **your own computer** (not in the web terminal), find the `.conf` file Infrastructure sent you, usually in **Downloads**. Open it with a plain text editor: on Mac, right-click → **Open With** → **TextEdit**; on Windows, right-click → **Open with** → **Notepad**. Select everything (**Cmd+A** or **Ctrl+A**) and copy it (**Cmd+C** or **Ctrl+C**). Go back to the web terminal window, click inside it, and paste (**Cmd+V** on Mac, **Ctrl+Shift+V** on Windows/Linux). Many lines of text scroll by. That is normal. Close the text editor **without saving** any change.
+**1.5 Save and close.** Press **Ctrl+O** (Control, also on a Mac), then **Enter** to keep the same file name. Then press **Ctrl+X**. The `ubuntu@...:~$` prompt comes back.
 
-**1.5 Save it.** Press **Enter** once, then press **Ctrl+D** (on a Mac too: Control, not Command). The `ubuntu@...:~$` prompt comes back.
+**1.6 Tell the agent `Done`.**
 
-**1.6 Check it saved** (this does not show the contents):
-
-```bash
-wc -l ~/aws-vpn/aws.conf && grep -c -- '-----BEGIN' ~/aws-vpn/aws.conf && stat -c '%a %U' ~/aws-vpn ~/aws-vpn/aws.conf
-```
-
-You should see a line count above 20, a second number of at least 2, then `700 ubuntu` (the folder) and `600 ubuntu` (the file). `700` and `600` mean only your user on the Cloud Computer can open them; nobody else can read the VPN key. If you see `0`, `No such file`, or numbers other than `700`/`600`, run `rm -f ~/aws-vpn/aws.conf` and repeat steps 1.2–1.6.
-
-**1.7 Tell the agent `Done`.** The agent moves the file to a root-only location (`/etc/openvpn/client/aws.conf`, readable only by the system), deletes the copy in `~/aws-vpn`, and starts the VPN.
-
-**1.8 Delete the file from your own computer** after the agent says the VPN works. This VPN file is the key to the Paybook network for your Cloud Computer; a copy left on your laptop can be stolen or synced to the cloud.
-- Delete the `.conf` file (Mac: drag it to the Trash, then **Finder → Empty Trash**; Windows: select it and press **Shift+Delete**).
-- Delete it from anywhere else you saved or received it: other folders, iCloud/Google Drive/OneDrive, email attachments, and chat downloads.
-- Copy any other text so the VPN contents are no longer in your clipboard.
-- If you also use a VPN profile on your own computer, it is a **different** file imported into the AWS VPN Client. Keep that one only inside the AWS VPN Client.
-
-Tell the agent `Deleted`.
-
-### Agent: install and verify the VPN
+### Agent: check, install and verify the VPN
 
 ```bash
 set -e
-test -s ~/aws-vpn/aws.conf || { echo 'VPN file not present'; exit 1; }
+NAME=REPLACE_WITH_SHORT_NAME
+F=~/aws-vpn/$NAME.conf
+test "$(stat -c '%a %U' "$F")" = '600 ubuntu'
+test "$(wc -l < "$F")" -gt 20
+test "$(grep -c -- '-----BEGIN' "$F")" -ge 2
 command -v openvpn >/dev/null || { sudo apt-get update && sudo apt-get install -y openvpn; }
 sudo install -d /etc/openvpn/client
-sudo install -o root -g root -m 600 ~/aws-vpn/aws.conf /etc/openvpn/client/aws.conf
-rm -f ~/aws-vpn/aws.conf
+sudo install -o root -g root -m 600 "$F" /etc/openvpn/client/aws.conf
+rm -f "$F"
 test "$(sudo stat -c '%U %a' /etc/openvpn/client/aws.conf)" = 'root 600'
-test ! -e ~/aws-vpn/aws.conf
+test ! -e "$F"
 sudo systemctl enable --now openvpn-client@aws
 sleep 5
 ip link show tun0 >/dev/null
@@ -148,9 +144,19 @@ curl -fsSI --connect-timeout 8 https://gitlab-ng.internal-services.network >/dev
 echo 'VPN gate passed'
 ```
 
-Then tell the developer the VPN works and ask them to do **Step 1.8** (delete the file from their own computer and reply `Deleted`).
+Never print the file. If the content checks fail (too few lines or missing `-----BEGIN` blocks), the paste was incomplete: ask the developer to repeat steps 1.2–1.6 (in the editor, **Ctrl+K** repeatedly clears lines). The installed copy is readable only by the system (`root`, `600`), and the copy in `~/aws-vpn` is deleted. If the VPN does not start, check `systemctl status openvpn-client@aws` without printing the file. Never add GitLab-ng to `/etc/hosts` and never turn off certificate checks. A wrong or expired file needs a new one from Infrastructure.
 
-If it fails, check `systemctl status openvpn-client@aws` without printing the file. Never add GitLab-ng to `/etc/hosts` and never turn off certificate checks. A wrong or expired file needs a new one from Infrastructure.
+Then tell the developer the VPN works and ask them to do **Step 1.7**.
+
+### Developer: delete your local copy
+
+**1.7 Delete the file from your own computer.** This VPN file is the key to the Paybook network for your Cloud Computer; a copy left on your laptop can be stolen or synced to the cloud.
+- Delete the `.conf` file (Mac: drag it to the Trash, then **Finder → Empty Trash**; Windows: select it and press **Shift+Delete**).
+- Delete it from anywhere else you saved or received it: other folders, iCloud/Google Drive/OneDrive, email attachments, and chat downloads.
+- Copy any other text so the VPN contents are no longer in your clipboard.
+- If you also use a VPN profile on your own computer, it is a **different** file imported into the AWS VPN Client. Keep that one only inside the AWS VPN Client.
+
+Tell the agent `Deleted`.
 
 ---
 
