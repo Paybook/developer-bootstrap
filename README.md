@@ -39,7 +39,7 @@ The Paybook VPN is the **AWS Client VPN (OpenVPN)** profile from Infrastructure.
 
 0. **Domain.** If `~/AGENTS.md` already records this machine's domain and it resolves to this machine's IP, go to step 1. Otherwise, run the agent part of **Step 0**, send the developer the step 0.1 message with this machine's real IP in place of `xxx.xxx.xxx.xxx`, and wait until they reply with the confirmed domain. Do not start the VPN step before that.
 1. **VPN.** If `ping -c 2 -W 3 10.48.1.29` already works, go to step 2. Otherwise, run the first agent part of **Step 1** (prepare the protected file), give the developer the **Before you start** section and the developer part of Step 1 with the real file name, wait for Done, then run the second agent part. After the VPN passes, remind the developer to do **Step 1.7** (delete the file from their own computer).
-2. **GitLab-ng token.** If `~/.gitlab-ng-token` exists with mode 600 and Git can already read `project-instructions`, go to step 3. Otherwise, give the developer **Step 2** below and wait for Done.
+2. **GitLab-ng token.** If `~/.gitlab-ng-token` exists with mode 600 and Git can already read `project-instructions`, go to step 3. Otherwise, give the developer the developer part of **Step 2** below, wait for Done, then run the agent part.
 3. **Clone and return.** Run **Step 3**, then go back to the project instructions and re-run their access check. Do not start project work from this page.
 
 Do not ask the developer to do anything else in this phase. The agent does the rest of the setup.
@@ -160,7 +160,7 @@ Tell the agent `Deleted`.
 
 ---
 
-## Step 2 — GitLab-ng token (developer)
+## Step 2 — GitLab-ng token (developer, then agent)
 
 Do this only after the agent confirms the VPN works. GitLab-ng is not reachable without it.
 
@@ -175,59 +175,36 @@ Do this only after the agent confirms the VPN works. GitLab-ng is not reachable 
 - **Expiration date:** the date Infrastructure gives you (no more than one year)
 - **Scopes:** check only `read_repository` and `write_repository`
 
-**2.4** Click **Create token**, then click the copy icon next to the token. GitLab shows it only once. Do not paste it anywhere except the web terminal in step 2.6, and do not save it in a file, note or password-less document on your own computer.
+**2.4** Click **Create token**, then click the copy icon next to the token. GitLab shows it only once. Do not paste it anywhere except the web terminal in step 2.5, and do not save it in a file, note or password-less document on your own computer.
 
-### Developer: save the token on the machine
+### Developer: save the token on the machine (one command)
 
-Paste each command into the **web terminal** and press **Enter**, one at a time.
-
-**2.5** Make new files private by default:
+**2.5** In the web terminal, paste this command and press **Enter**:
 
 ```bash
-umask 077
+(umask 077; read -r -s -p 'Paste your GitLab-ng token and press Enter: ' T; echo; printf '%s' "$T" > ~/.gitlab-ng-token; echo Saved)
 ```
 
-**2.6** Enter the token. You'll see `Paste your GitLab-ng token and press Enter:`. Paste it and press **Enter**. **Nothing appears while you paste.** That is normal; it's hidden.
+When you see `Paste your GitLab-ng token and press Enter:`, paste the token and press **Enter**. **Nothing appears while you paste.** That is normal; it's hidden. You'll see `Saved`.
+
+**2.6** Copy any other text so the token is no longer in your clipboard, then tell the agent `Done`. Do not send the token. The agent does all the checks.
+
+### Agent: protect, configure and test the token
 
 ```bash
-read -r -s -p 'Paste your GitLab-ng token and press Enter: ' T; echo
-```
-
-**2.7** Save it to a protected file:
-
-```bash
-printf '%s' "$T" > ~/.gitlab-ng-token && unset T && chmod 600 ~/.gitlab-ng-token
-```
-
-**2.8** Check it saved (this does not show the token):
-
-```bash
-wc -c ~/.gitlab-ng-token && stat -c %a ~/.gitlab-ng-token
-```
-
-You should see a number above 20 and then `600`. If you see `0`, repeat steps 2.6–2.8.
-
-**2.9** Tell Git to use it for GitLab-ng:
-
-```bash
+set -e
+F=~/.gitlab-ng-token
+chmod 600 "$F"
+test "$(stat -c '%a %U' "$F")" = '600 ubuntu'
+test "$(wc -c < "$F")" -gt 20
 git config --global credential.https://gitlab-ng.internal-services.network.helper store
+printf 'protocol=https\nhost=gitlab-ng.internal-services.network\nusername=oauth2\npassword=%s\n\n' "$(cat "$F")" | git credential approve
+chmod 600 ~/.git-credentials
+GIT_TERMINAL_PROMPT=0 git ls-remote https://gitlab-ng.internal-services.network/infra-developers/project-instructions.git HEAD >/dev/null
+echo 'GitLab-ng access OK'
 ```
 
-```bash
-printf 'protocol=https\nhost=gitlab-ng.internal-services.network\nusername=oauth2\npassword=%s\n\n' "$(cat ~/.gitlab-ng-token)" | git credential approve && chmod 600 ~/.git-credentials
-```
-
-Nothing is printed. That is normal.
-
-**2.10** Test access:
-
-```bash
-GIT_TERMINAL_PROMPT=0 git ls-remote https://gitlab-ng.internal-services.network/infra-developers/project-instructions.git HEAD >/dev/null && echo 'GitLab-ng access OK'
-```
-
-You should see `GitLab-ng access OK`. If you see `Authentication failed` or `not found`, tell the agent the exact error text only (never the token). Usually the token is missing a scope or your account needs access from Infrastructure.
-
-**2.11** Copy any other text so the token is no longer in your clipboard, then tell the agent `Done`. Do not send the token.
+Never print the token. If the file is empty or too short, ask the developer to repeat step 2.5. If `git ls-remote` fails with `Authentication failed`, the token is wrong, expired or missing a scope: ask the developer to create a new one (steps 2.2–2.5). If it fails with `not found`, the developer's account needs access from Infrastructure (Claudio Montoya or Juan Valencia).
 
 ---
 
